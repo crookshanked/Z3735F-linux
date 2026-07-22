@@ -60,7 +60,27 @@ mv grub2ia32.efi /mnt/nfs/
 ### 4. Booting Linux
 Once GRUB2 loads, you will be presented with a GRUB prompt (or a menu if you have a `grub.cfg` file alongside the efi file). From here, you can point GRUB to your 64-bit Linux kernel and initrd/rootfs.
 
-For example:
+To automate the boot process, you should place a `grub.cfg` file in the same directory as the EFI payload (e.g., inside `\EFI\BOOT\` or similar, depending on your setup). This file instructs GRUB on where to find the kernel and how to boot it, skipping the manual prompt.
+
+Here is an example `grub.cfg` file:
+```text
+set default=0
+set timeout=5
+
+menuentry "Linux 64-bit" {
+    # Using UUIDs is recommended to reliably identify partitions
+    search --no-floppy --fs-uuid --set=root <YOUR_PARTITION_UUID>
+
+    # Specify the path to your 64-bit kernel and root partition
+    linux /boot/vmlinuz root=UUID=<YOUR_PARTITION_UUID> ro quiet
+
+    # Specify the path to your initramfs
+    initrd /boot/initrd.img
+}
+```
+*Note: You can find your partition UUIDs by running `blkid` on a Linux system.*
+
+If you don't have a `grub.cfg`, you can still boot manually from the GRUB prompt. For example:
 ```text
 grub> linux (hd0,gpt3)/vmlinuz root=/dev/mmcblk0p3 ro
 grub> initrd (hd0,gpt3)/initrd.img
@@ -68,6 +88,12 @@ grub> boot
 ```
 
 ### 5. Custom Kernel and Rootfs
-To fully support the hardware on these devices (like the Realtek/Broadcom wireless, Audio, and proper power management), a custom kernel is often required.
-- You can use the included `config` file with the Linux Kernel source (e.g., version 4.5.7 as referenced in the configurations) to build a compatible 64-bit kernel.
+Historically, to fully support the hardware on these devices (like the Realtek/Broadcom wireless, Audio, and proper power management), a custom kernel compilation was often required.
+- You can use the included `config` file with older Linux Kernel sources (e.g., version 4.5.7 as originally referenced in the configurations) to build a compatible 64-bit kernel.
 - Use the included `defconfig` and `busybox.config` with [Buildroot](https://buildroot.org/) to generate a lightweight, custom root filesystem if you want a minimal installation.
+
+**Modern Kernel Support (2020s and beyond):**
+In recent years, support for Intel Atom Bay Trail (Z3735F) hardware has vastly improved in the mainline Linux kernel. If you are using a modern distribution with a recent kernel (e.g., Linux 5.15, 6.x or newer), you likely no longer need a heavily customized kernel for basic functionality.
+- **Audio and Wi-Fi:** Mainline kernels now include built-in drivers that support the audio stack and Broadcom/Realtek wireless chips used in these devices.
+- **Firmware:** While the drivers are in the kernel, you *will* still need the proprietary firmware files (such as `brcmfmac` for Broadcom Wi-Fi and Bluetooth). These are usually provided by the `linux-firmware` package in most major distributions (Ubuntu, Debian, Fedora, Arch Linux).
+- **Distribution Installers:** Several modern distributions (like Debian and Ubuntu derivatives) now offer ISOs that include the 32-bit UEFI bootloader out-of-the-box (`bootia32.efi`), bypassing the need to manually build GRUB, though this repository remains useful for specialized builds or environments where such support is lacking.
