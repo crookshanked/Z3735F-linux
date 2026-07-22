@@ -38,9 +38,9 @@ You must place this `grub2ia32.efi` file onto a partition that the device's EFI 
 
 If you are setting this up over a network from another machine, you might mount the destination and copy it:
 ```bash
-# Example of mounting a Windows share and copying the file
-mount.cifs //192.168.1.X/myefi /mnt/cifs -o username=YOUR_USER,password=YOUR_PASS,file_mode=0777,dir_mode=0777
-mv grub2ia32.efi /mnt/cifs/
+# Example of mounting an NFS share and copying the file
+mount -t nfs 192.168.1.X:/path/to/myefi /mnt/nfs
+mv grub2ia32.efi /mnt/nfs/
 ```
 
 ### 3. Loading GRUB2
